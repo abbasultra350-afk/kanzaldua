@@ -359,12 +359,15 @@ object DuaCardImageGenerator {
     fun launchShareImageIntent(
         context: Context,
         item: DuaUiModel,
-        uri: android.net.Uri
+        uri: android.net.Uri,
+        includeText: Boolean = true
     ) {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "image/png"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_TEXT, ShareAndCopyUtils.formatDuaForSharing(item))
+            if (includeText) {
+                putExtra(Intent.EXTRA_TEXT, ShareAndCopyUtils.formatDuaForSharing(item))
+            }
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         val chooser = Intent.createChooser(shareIntent, context.getString(R.string.share_chooser_title))
@@ -375,9 +378,10 @@ object DuaCardImageGenerator {
         context: Context,
         item: DuaUiModel,
         style: DuaCardStyle,
-        showBranding: Boolean
+        showBranding: Boolean,
+        includeText: Boolean = true
     ) {
         val uri = prepareDuaCardUri(context, item, style, showBranding)
-        launchShareImageIntent(context, item, uri)
+        launchShareImageIntent(context, item, uri, includeText)
     }
 }

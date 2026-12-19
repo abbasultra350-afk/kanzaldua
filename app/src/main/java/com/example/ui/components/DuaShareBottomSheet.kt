@@ -32,6 +32,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -87,6 +88,7 @@ fun DuaShareBottomSheet(
 
     var selectedStyle by remember { mutableStateOf(DuaCardStyle.EMERALD) }
     var showBranding by remember { mutableStateOf(true) }
+    var includeTextWithImage by remember { mutableStateOf(true) }
     var isExporting by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
@@ -216,35 +218,66 @@ fun DuaShareBottomSheet(
                 }
             }
 
-            // Show branding toggle
+            // Branding & attach text toggles
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showBranding = !showBranding }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(R.string.share_show_branding),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Switch(
-                        checked = showBranding,
-                        onCheckedChange = { showBranding = it },
-                        modifier = Modifier.testTag("share_branding_switch"),
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                            checkedTrackColor = MaterialTheme.colorScheme.primary
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showBranding = !showBranding }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(R.string.share_show_branding),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.onSurface
                         )
+                        Switch(
+                            checked = showBranding,
+                            onCheckedChange = { showBranding = it },
+                            modifier = Modifier.testTag("share_branding_switch"),
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                checkedTrackColor = MaterialTheme.colorScheme.primary
+                            )
+                        )
+                    }
+
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        modifier = Modifier.padding(horizontal = 14.dp)
                     )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { includeTextWithImage = !includeTextWithImage }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(R.string.share_include_text_with_image),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Switch(
+                            checked = includeTextWithImage,
+                            onCheckedChange = { includeTextWithImage = it },
+                            modifier = Modifier.testTag("share_include_text_switch"),
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                checkedTrackColor = MaterialTheme.colorScheme.primary
+                            )
+                        )
+                    }
                 }
             }
 
@@ -286,6 +319,7 @@ fun DuaShareBottomSheet(
                         isExporting = true
                         val styleSnapshot = selectedStyle
                         val brandingSnapshot = showBranding
+                        val includeTextSnapshot = includeTextWithImage
                         scope.launch {
                             try {
                                 val uri = withContext(Dispatchers.IO) {
@@ -299,7 +333,8 @@ fun DuaShareBottomSheet(
                                 DuaCardImageGenerator.launchShareImageIntent(
                                     context = context,
                                     item = dua,
-                                    uri = uri
+                                    uri = uri,
+                                    includeText = includeTextSnapshot
                                 )
                                 onDismiss()
                             } catch (_: Exception) {

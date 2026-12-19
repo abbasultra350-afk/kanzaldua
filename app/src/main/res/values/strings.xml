@@ -76,7 +76,8 @@
     <string name="methodology_dialog_body">نلتزم في «كَنْزُ الدُّعَاءِ» بثلاثة ضوابط أساسية:\n\n١. الأدعية القرآنية: تُعرض بنصّها مع ذكر اسم السورة ورقم الآية.\n\n٢. الأدعية النبوية المأثورة: تُعرض مع مصدر الحديث ورقمه ودرجة صحته وفق مرجع موثوق (كصحيح البخاري، وصحيح مسلم، وما صحّحه أهل العلم في السنن).\n\n٣. الأدعية العامة: تُميّز بوضوح على أنها أدعية عامة مباحة غير منسوبة إلى نص شرعي بعينه.\n\nتبقى نصوص الأدعية المأثورة ثابتة ولا تخضع لأي تعديل آلي.</string>
     <string name="rate_dialog_title">تقييم «كَنْزُ الدُّعَاءِ»</string>
     <string name="rate_dialog_body">نتمنى أن يكون التطبيق نافعاً ومريحاً لك. يمكنك إرسال ملاحظتك أو تقييمه عبر متجر Google Play بعد نشره.</string>
-    <string name="share_app_text">تطبيق «كَنْزُ الدُّعَاءِ» — مكتبة إسلامية منظّمة للأدعية الموثّقة من القرآن والسنة النبوية، تعمل دون إنترنت وبواجهة عربية هادئة ومريحة للقراءة.</string>
+    <string name="app_website_url">https://atqan.great-site.net/kanz</string>
+    <string name="share_app_text">تطبيق «كَنْزُ الدُّعَاءِ» — مكتبة إسلامية منظّمة للأدعية الموثّقة من القرآن والسنة النبوية، تعمل دون إنترنت وبواجهة عربية هادئة ومريحة للقراءة.\n\nتعرّف على التطبيق وحمّله من هنا:\nhttps://atqan.great-site.net/kanz</string>
     <string name="share_chooser_title">مشاركة عبر</string>
     <string name="offline_badge">يعمل دون إنترنت</string>
     <string name="cd_app_logo">شعار تطبيق كَنْزُ الدُّعَاءِ</string>
@@ -113,6 +114,7 @@
     <string name="share_sheet_subtitle">اختر نمط البطاقة المزخرفة أو شارك النص مباشرة</string>
     <string name="share_style_label">نمط البطاقة</string>
     <string name="share_show_branding">إظهار شعار واسم التطبيق</string>
+    <string name="share_include_text_with_image">إرفاق النص مع الصورة</string>
     <string name="share_as_image">مشاركة كصورة</string>
     <string name="share_as_text">مشاركة كنص</string>
     <string name="share_image_error">تعذّر إنشاء صورة البطاقة، يُرجى المحاولة مجدداً</string>
