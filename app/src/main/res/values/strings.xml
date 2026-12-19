@@ -103,5 +103,50 @@
     <string name="reminder_popup_badge">دعاء لك الآن</string>
     <string name="reminder_popup_next">دعاء آخر</string>
     <string name="notif_action_read">قراءة الدعاء</string>
+    <string name="notif_action_copy">نسخ</string>
     <string name="notif_action_share">مشاركة</string>
+    <string name="popup_copy_dua">نسخ الدعاء</string>
+    <string name="popup_copied_dua">تم النسخ ✓</string>
+    <string name="cd_open_dua_popup">عرض نافذة دعاء اليوم</string>
+    <!-- Shareable Image Cards -->
+    <string name="share_sheet_title">مشاركة الدعاء</string>
+    <string name="share_sheet_subtitle">اختر نمط البطاقة المزخرفة أو شارك النص مباشرة</string>
+    <string name="share_style_label">نمط البطاقة</string>
+    <string name="share_show_branding">إظهار شعار واسم التطبيق</string>
+    <string name="share_as_image">مشاركة كصورة</string>
+    <string name="share_as_text">مشاركة كنص</string>
+    <string name="share_image_error">تعذّر إنشاء صورة البطاقة، يُرجى المحاولة مجدداً</string>
+    <!-- Favorites Folders & Personal Notes -->
+    <string name="folder_all">الكل</string>
+    <string name="folder_unassigned">بدون مجلد</string>
+    <string name="folder_new">مجلد جديد</string>
+    <string name="folder_new_title">إنشاء مجلد جديد</string>
+    <string name="folder_rename">إعادة تسمية المجلد</string>
+    <string name="folder_delete">حذف المجلد</string>
+    <string name="folder_delete_confirm_body">سيتم حذف المجلد فقط مع بقاء جميع الأدعية محفوظة في المفضلة.</string>
+    <string name="folder_name_hint">مثال: أدعية الصباح، للوالدين، للعمل</string>
+    <string name="folder_created_snackbar">تم إنشاء المجلد بنجاح</string>
+    <string name="folder_renamed_snackbar">تم تحديث اسم المجلد</string>
+    <string name="folder_deleted_snackbar">تم حذف المجلد وبقيت الأدعية في المفضلة</string>
+    <string name="folder_empty_message">لا توجد أدعية محفوظة داخل هذا المجلد حالياً</string>
+    <string name="organize_dua_title">تنظيم الدعاء</string>
+    <string name="organize_folder_label">المجلد</string>
+    <string name="personal_note_label">ملاحظتي الشخصية</string>
+    <string name="personal_note_hint">أضف تأملاً أو مناسبة لهذا الدعاء (خاص بك على جهازك فقط)</string>
+    <string name="personal_note_saved_snackbar">تم حفظ التنظيم والملاحظة</string>
+    <string name="personal_note_empty_action">إضافة ملاحظة شخصية أو نقله إلى مجلد</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_create">إنشاء</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_clear_note">مسح الملاحظة</string>
+    <string name="action_organize">تنظيم</string>
+    <string name="cd_folder_options">خيارات المجلد</string>
+    <string name="cd_organize_dua">تنظيم الدعاء في مجلد وإضافة ملاحظة</string>
+    <!-- Quiet Hours -->
+    <string name="settings_quiet_hours">ساعات الهدوء الليلية</string>
+    <string name="settings_quiet_hours_subtitle">إيقاف الإشعارات والتذكير المنبثق تلقائياً أثناء النوم</string>
+    <string name="settings_quiet_from">من الساعة</string>
+    <string name="settings_quiet_to">إلى الساعة</string>
+    <string name="settings_quiet_active_hint">لن تظهر التذكيرات التلقائية خلال هذه الفترة</string>
 </resources>

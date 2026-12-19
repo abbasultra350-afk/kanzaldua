@@ -2,30 +2,39 @@ package com.example.data.repository
 
 import com.example.data.db.DuaDao
 import com.example.data.model.CategoryWithCount
+import com.example.data.model.DuaFolderEntity
 import com.example.data.model.DuaUiModel
 import com.example.data.model.FavoriteEntity
+import com.example.data.model.FolderWithCount
 import com.example.data.seed.DuaSeedData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 import java.util.Calendar
+import java.util.UUID
 
 class DuaRepository(private val duaDao: DuaDao) {
 
     val allDuas: Flow<List<DuaUiModel>> = combine(
         duaDao.observeAllDuas(),
         duaDao.observeCategories(),
-        duaDao.observeFavorites()
-    ) { duas, categories, favorites ->
+        duaDao.observeFavorites(),
+        duaDao.observeFolders()
+    ) { duas, categories, favorites, folders ->
         val categoryTitles = categories.associate { it.id to it.title }
-        val favoriteMap = favorites.associate { it.duaId to it.savedAt }
+        val favoriteMap = favorites.associateBy { it.duaId }
+        val folderNames = folders.associate { it.id to it.name }
         duas.map { entity ->
+            val fav = favoriteMap[entity.id]
             DuaUiModel(
                 dua = entity,
                 categoryTitle = categoryTitles[entity.categoryId].orEmpty(),
-                isFavorite = favoriteMap.containsKey(entity.id),
-                savedAt = favoriteMap[entity.id]
+                isFavorite = fav != null,
+                savedAt = fav?.savedAt,
+                folderId = fav?.folderId,
+                folderName = fav?.folderId?.let { folderNames[it] },
+                personalNote = fav?.personalNote
             )
         }
     }
@@ -39,6 +48,19 @@ class DuaRepository(private val duaDao: DuaDao) {
             CategoryWithCount(
                 category = category,
                 duaCount = counts[category.id] ?: 0
+            )
+        }
+    }
+
+    val foldersWithCount: Flow<List<FolderWithCount>> = combine(
+        duaDao.observeFolders(),
+        duaDao.observeFavorites()
+    ) { folders, favorites ->
+        val counts = favorites.mapNotNull { it.folderId }.groupingBy { it }.eachCount()
+        folders.map { folder ->
+            FolderWithCount(
+                folder = folder,
+                duaCount = counts[folder.id] ?: 0
             )
         }
     }
@@ -64,6 +86,48 @@ class DuaRepository(private val duaDao: DuaDao) {
         } else {
             duaDao.upsertFavorite(FavoriteEntity(duaId = duaId, savedAt = System.currentTimeMillis()))
             true
+        }
+    }
+
+    suspend fun createFolder(name: String): DuaFolderEntity = withContext(Dispatchers.IO) {
+        val trimmed = name.trim()
+        val entity = DuaFolderEntity(
+            id = "fld_${UUID.randomUUID().toString().take(8)}",
+            name = trimmed,
+            createdAt = System.currentTimeMillis()
+        )
+        duaDao.upsertFolder(entity)
+        entity
+    }
+
+    suspend fun renameFolder(folderId: String, newName: String) = withContext(Dispatchers.IO) {
+        val trimmed = newName.trim()
+        if (trimmed.isNotEmpty()) {
+            duaDao.renameFolder(folderId, trimmed)
+        }
+    }
+
+    suspend fun deleteFolder(folderId: String) = withContext(Dispatchers.IO) {
+        duaDao.deleteFolderById(folderId)
+    }
+
+    suspend fun updateFavoriteOrganization(
+        duaId: String,
+        folderId: String?,
+        personalNote: String?
+    ) = withContext(Dispatchers.IO) {
+        val cleanNote = personalNote?.trim()?.takeIf { it.isNotEmpty() }
+        if (!duaDao.isFavorite(duaId)) {
+            duaDao.upsertFavorite(
+                FavoriteEntity(
+                    duaId = duaId,
+                    savedAt = System.currentTimeMillis(),
+                    folderId = folderId,
+                    personalNote = cleanNote
+                )
+            )
+        } else {
+            duaDao.updateFavoriteMeta(duaId, folderId, cleanNote)
         }
     }
 

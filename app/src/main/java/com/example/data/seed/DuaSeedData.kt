@@ -109,7 +109,10 @@ object DuaSeedData {
     )
 
     val duas: List<DuaEntity> by lazy {
-        DuaSeedPartA.duas + DuaSeedPartB.duas
+        DuaSeedPartA.duas +
+            DuaSeedPartB.duas +
+            DuaSeedGeneralPartA.duas +
+            DuaSeedGeneralPartB.duas
     }
 
     internal fun buildDua(

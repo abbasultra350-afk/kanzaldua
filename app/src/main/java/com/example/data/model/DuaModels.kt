@@ -61,6 +61,13 @@ data class DuaEntity(
         get() = SourceType.fromKey(sourceType)
 }
 
+@Entity(tableName = "folders")
+data class DuaFolderEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val createdAt: Long
+)
+
 @Entity(
     tableName = "favorites",
     foreignKeys = [
@@ -69,12 +76,28 @@ data class DuaEntity(
             parentColumns = ["id"],
             childColumns = ["duaId"],
             onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = DuaFolderEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["folderId"],
+            onDelete = ForeignKey.SET_NULL
         )
+    ],
+    indices = [
+        Index(value = ["folderId"])
     ]
 )
 data class FavoriteEntity(
     @PrimaryKey val duaId: String,
-    val savedAt: Long
+    val savedAt: Long,
+    val folderId: String? = null,
+    val personalNote: String? = null
+)
+
+data class FolderWithCount(
+    val folder: DuaFolderEntity,
+    val duaCount: Int
 )
 
 data class CategoryWithCount(
@@ -86,7 +109,10 @@ data class DuaUiModel(
     val dua: DuaEntity,
     val categoryTitle: String,
     val isFavorite: Boolean,
-    val savedAt: Long? = null
+    val savedAt: Long? = null,
+    val folderId: String? = null,
+    val folderName: String? = null,
+    val personalNote: String? = null
 ) {
     val id: String get() = dua.id
     val sourceType: SourceType get() = dua.parsedSourceType
@@ -140,5 +166,8 @@ data class UserPreferences(
     val remindersEnabled: Boolean = false,
     val reminderInterval: ReminderInterval = ReminderInterval.EVERY_3_HOURS,
     val notificationPromptShown: Boolean = false,
-    val lastPopupShownAt: Long = 0L
+    val lastPopupShownAt: Long = 0L,
+    val quietHoursEnabled: Boolean = false,
+    val quietStartHour: Int = 22,
+    val quietEndHour: Int = 7
 )

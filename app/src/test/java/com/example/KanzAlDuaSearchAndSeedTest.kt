@@ -29,9 +29,18 @@ class KanzAlDuaSearchAndSeedTest {
         val counts = DuaSeedData.duas.groupingBy { it.categoryId }.eachCount()
         DuaSeedData.categories.forEach { category ->
             val count = counts[category.id] ?: 0
-            assertTrue("Category ${category.id} must have at least 4 duas, got $count", count >= 4)
+            assertTrue("Category ${category.id} must have at least 7 duas, got $count", count >= 7)
         }
-        assertTrue(DuaSeedData.duas.size >= 56)
+        assertEquals(98, DuaSeedData.duas.size)
+
+        val customGeneral = DuaSeedData.duas.filter { it.id.startsWith("gen_") }
+        assertEquals(42, customGeneral.size)
+        customGeneral.forEach { dua ->
+            assertEquals(SourceType.GENERAL, dua.parsedSourceType)
+            assertEquals("صياغة خاصة بتطبيق كنز الدعاء", dua.sourceName)
+            assertTrue(dua.hadithGrade == null)
+            assertTrue(dua.gradeReference == null)
+        }
     }
 
     @Test

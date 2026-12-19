@@ -5,4 +5,12 @@
     <color name="gold_accent">#B58E3E</color>
     <color name="ivory_background">#FAF8F2</color>
     <color name="obsidian_background">#0D1612</color>
+    <color name="notif_surface">#FFFFFF</color>
+    <color name="notif_card_tint">#F4F9F6</color>
+    <color name="notif_card_stroke">#CFE4D9</color>
+    <color name="notif_title">#0B5D3E</color>
+    <color name="notif_body">#18221D</color>
+    <color name="notif_meta">#4F5D56</color>
+    <color name="notif_badge_bg">#F6EBD2</color>
+    <color name="notif_badge_fg">#7F5E17</color>
 </resources>

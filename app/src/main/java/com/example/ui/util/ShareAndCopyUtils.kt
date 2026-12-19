@@ -34,6 +34,7 @@ object ShareAndCopyUtils {
                 }
             }
             SourceType.GENERAL -> {
+                appendLine("المصدر: ${item.dua.sourceName}")
                 appendLine("التصنيف: دعاء عام مباح غير منسوب إلى نصّ شرعي بعينه.")
             }
         }

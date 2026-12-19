@@ -25,12 +25,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -66,6 +68,7 @@ fun HomeScreen(
     onCategoryClick: (String) -> Unit,
     onDuaClick: (String) -> Unit,
     onOpenFavorites: () -> Unit,
+    onOpenDuaPopup: () -> Unit,
     onToggleFavorite: (String) -> Unit,
     onCopyDua: (DuaUiModel) -> Unit,
     onShareDua: (DuaUiModel) -> Unit,
@@ -91,7 +94,8 @@ fun HomeScreen(
         item {
             HomeBrandHeader(
                 favoritesCount = uiState.favorites.size,
-                onOpenFavorites = onOpenFavorites
+                onOpenFavorites = onOpenFavorites,
+                onOpenDuaPopup = onOpenDuaPopup
             )
         }
 
@@ -203,7 +207,8 @@ fun HomeScreen(
 @Composable
 private fun HomeBrandHeader(
     favoritesCount: Int,
-    onOpenFavorites: () -> Unit
+    onOpenFavorites: () -> Unit,
+    onOpenDuaPopup: () -> Unit
 ) {
     val extended = LocalKanzColors.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -259,33 +264,58 @@ private fun HomeBrandHeader(
                 }
             }
 
-            Surface(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .testTag("home_quick_favorites_button")
-                    .clickable(onClick = onOpenFavorites),
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.28f))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                IconButton(
+                    onClick = onOpenDuaPopup,
+                    modifier = Modifier.testTag("home_dua_popup_bell")
                 ) {
-                    Icon(
-                        imageVector = if (favoritesCount > 0) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,
-                        contentDescription = stringResource(R.string.nav_favorites),
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = if (favoritesCount > 0) favoritesCount.toString() else stringResource(R.string.nav_favorites),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        maxLines = 1,
-                        softWrap = false
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.NotificationsActive,
+                            contentDescription = stringResource(R.string.cd_open_dua_popup),
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .testTag("home_quick_favorites_button")
+                        .clickable(onClick = onOpenFavorites),
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.28f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (favoritesCount > 0) Icons.Rounded.Bookmark else Icons.Outlined.BookmarkBorder,
+                            contentDescription = stringResource(R.string.nav_favorites),
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = if (favoritesCount > 0) favoritesCount.toString() else stringResource(R.string.nav_favorites),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
             }
         }

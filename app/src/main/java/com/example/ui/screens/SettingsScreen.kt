@@ -23,12 +23,15 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -36,6 +39,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
@@ -67,6 +71,7 @@ import com.example.data.model.FontScalePreset
 import com.example.data.model.ThemeMode
 import com.example.data.model.UserPreferences
 import com.example.data.model.ReminderInterval
+import com.example.reminder.QuietHoursUtils
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.LocalKanzColors
 
@@ -87,6 +92,9 @@ fun SettingsScreen(
     onSelectFontScale: (Float) -> Unit,
     onToggleReminders: (Boolean) -> Unit,
     onSelectReminderInterval: (ReminderInterval) -> Unit,
+    onToggleQuietHours: (Boolean) -> Unit,
+    onSetQuietStartHour: (Int) -> Unit,
+    onSetQuietEndHour: (Int) -> Unit,
     onPreviewReminder: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
     onShareApp: () -> Unit,
@@ -248,7 +256,104 @@ fun SettingsScreen(
                                     )
                                 }
                             }
+                        }
 
+                        HorizontalDivider(
+                            color = extended.subtleDivider,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+
+                        // Quiet Hours section inside reminders card
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onToggleQuietHours(!preferences.quietHoursEnabled) }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.NotificationsOff,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.settings_quiet_hours),
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.settings_quiet_hours_subtitle),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Switch(
+                                    checked = preferences.quietHoursEnabled,
+                                    onCheckedChange = onToggleQuietHours,
+                                    modifier = Modifier.testTag("settings_quiet_hours_switch"),
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                        checkedTrackColor = MaterialTheme.colorScheme.primary
+                                    )
+                                )
+                            }
+
+                            if (preferences.quietHoursEnabled) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp)
+                                        .padding(bottom = 14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        QuietHourStepper(
+                                            label = stringResource(R.string.settings_quiet_from),
+                                            hour = preferences.quietStartHour,
+                                            onDecrement = { onSetQuietStartHour((preferences.quietStartHour + 23) % 24) },
+                                            onIncrement = { onSetQuietStartHour((preferences.quietStartHour + 1) % 24) },
+                                            testTagPrefix = "quiet_start",
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        QuietHourStepper(
+                                            label = stringResource(R.string.settings_quiet_to),
+                                            hour = preferences.quietEndHour,
+                                            onDecrement = { onSetQuietEndHour((preferences.quietEndHour + 23) % 24) },
+                                            onIncrement = { onSetQuietEndHour((preferences.quietEndHour + 1) % 24) },
+                                            testTagPrefix = "quiet_end",
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    Text(
+                                        text = stringResource(R.string.settings_quiet_active_hint),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+                        }
+
+                        HorizontalDivider(
+                            color = extended.subtleDivider,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp)
+                        ) {
                             OutlinedButton(
                                 onClick = onPreviewReminder,
                                 modifier = Modifier
@@ -633,4 +738,69 @@ private fun AboutModalDialog(onDismiss: () -> Unit) {
             }
         }
     )
+}
+
+@Composable
+private fun QuietHourStepper(
+    label: String,
+    hour: Int,
+    onDecrement: () -> Unit,
+    onIncrement: () -> Unit,
+    testTagPrefix: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                IconButton(
+                    onClick = onDecrement,
+                    modifier = Modifier.testTag("${testTagPrefix}_dec")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Remove,
+                        contentDescription = "إنقاص الساعة",
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Text(
+                    text = QuietHoursUtils.formatArabicHour(hour),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.testTag("${testTagPrefix}_value")
+                )
+                IconButton(
+                    onClick = onIncrement,
+                    modifier = Modifier.testTag("${testTagPrefix}_inc")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = "زيادة الساعة",
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+    }
 }

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.model.CategoryWithCount
 import com.example.data.model.DuaUiModel
+import com.example.data.model.FolderWithCount
 import com.example.data.model.FontScalePreset
 import com.example.data.model.SourceType
 import com.example.data.model.ThemeMode
@@ -30,6 +31,7 @@ data class KanzUiState(
     val categories: List<CategoryWithCount> = emptyList(),
     val allDuas: List<DuaUiModel> = emptyList(),
     val favorites: List<DuaUiModel> = emptyList(),
+    val folders: List<FolderWithCount> = emptyList(),
     val duaOfTheDay: DuaUiModel? = null,
     val recentlyAdded: List<DuaUiModel> = emptyList(),
     val curatedHighlights: List<DuaUiModel> = emptyList(),
@@ -53,6 +55,7 @@ class KanzViewModel(
         duaRepository.categoriesWithCount,
         duaRepository.allDuas,
         duaRepository.favorites,
+        duaRepository.foldersWithCount,
         _searchQuery,
         _searchSourceFilter,
         preferencesRepository.preferences,
@@ -65,11 +68,13 @@ class KanzViewModel(
         val allDuas = values[1] as List<DuaUiModel>
         @Suppress("UNCHECKED_CAST")
         val favorites = values[2] as List<DuaUiModel>
-        val query = values[3] as String
-        val searchFilter = values[4] as SourceType?
-        val prefs = values[5] as UserPreferences
-        val seedDone = values[6] as Boolean
-        val prefsLoaded = values[7] as Boolean
+        @Suppress("UNCHECKED_CAST")
+        val folders = values[3] as List<FolderWithCount>
+        val query = values[4] as String
+        val searchFilter = values[5] as SourceType?
+        val prefs = values[6] as UserPreferences
+        val seedDone = values[7] as Boolean
+        val prefsLoaded = values[8] as Boolean
 
         val rawSearch = if (query.isBlank()) {
             emptyList()
@@ -97,6 +102,7 @@ class KanzViewModel(
             categories = categories,
             allDuas = allDuas,
             favorites = favorites,
+            folders = folders,
             duaOfTheDay = duaOfTheDay,
             recentlyAdded = recentlyAdded,
             curatedHighlights = curatedHighlights,
@@ -143,6 +149,39 @@ class KanzViewModel(
         }
     }
 
+    fun createFolder(name: String, onCreated: ((String) -> Unit)? = null) {
+        viewModelScope.launch {
+            val created = duaRepository.createFolder(name)
+            onCreated?.invoke(created.id)
+        }
+    }
+
+    fun renameFolder(folderId: String, newName: String, onDone: (() -> Unit)? = null) {
+        viewModelScope.launch {
+            duaRepository.renameFolder(folderId, newName)
+            onDone?.invoke()
+        }
+    }
+
+    fun deleteFolder(folderId: String, onDone: (() -> Unit)? = null) {
+        viewModelScope.launch {
+            duaRepository.deleteFolder(folderId)
+            onDone?.invoke()
+        }
+    }
+
+    fun updateFavoriteOrganization(
+        duaId: String,
+        folderId: String?,
+        personalNote: String?,
+        onDone: (() -> Unit)? = null
+    ) {
+        viewModelScope.launch {
+            duaRepository.updateFavoriteOrganization(duaId, folderId, personalNote)
+            onDone?.invoke()
+        }
+    }
+
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
             preferencesRepository.setThemeMode(mode)
@@ -164,6 +203,24 @@ class KanzViewModel(
     fun setReminderInterval(interval: com.example.data.model.ReminderInterval) {
         viewModelScope.launch {
             preferencesRepository.setReminderInterval(interval)
+        }
+    }
+
+    fun setQuietHoursEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setQuietHoursEnabled(enabled)
+        }
+    }
+
+    fun setQuietStartHour(hour: Int) {
+        viewModelScope.launch {
+            preferencesRepository.setQuietStartHour(hour)
+        }
+    }
+
+    fun setQuietEndHour(hour: Int) {
+        viewModelScope.launch {
+            preferencesRepository.setQuietEndHour(hour)
         }
     }
 

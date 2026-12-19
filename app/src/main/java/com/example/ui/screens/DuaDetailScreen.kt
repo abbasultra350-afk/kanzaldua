@@ -22,8 +22,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Notes
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.rounded.Add
@@ -44,6 +47,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -55,10 +61,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.model.DuaUiModel
+import com.example.data.model.FolderWithCount
 import com.example.data.model.FontScalePreset
 import com.example.data.model.SourceType
 import com.example.ui.components.DuaListCard
+import com.example.ui.components.DuaOrganizeDialog
 import com.example.ui.components.FavoriteIconButton
+import com.example.ui.components.FolderNameDialog
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.SourceTypeBadge
 import com.example.ui.theme.AmiriFontFamily
@@ -69,6 +78,7 @@ import com.example.ui.theme.LocalKanzColors
 fun DuaDetailScreen(
     dua: DuaUiModel?,
     relatedDuas: List<DuaUiModel>,
+    folders: List<FolderWithCount>,
     fontScale: Float,
     onBack: () -> Unit,
     onBackToCategory: (String) -> Unit,
@@ -77,6 +87,8 @@ fun DuaDetailScreen(
     onToggleFavorite: (String) -> Unit,
     onCopyDua: (DuaUiModel) -> Unit,
     onShareDua: (DuaUiModel) -> Unit,
+    onCreateFolder: (String, onCreated: (String) -> Unit) -> Unit,
+    onUpdateOrganization: (duaId: String, folderId: String?, note: String?) -> Unit,
     onRelatedClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -102,6 +114,9 @@ fun DuaDetailScreen(
     }
 
     val extended = LocalKanzColors.current
+    var showOrganizeDialog by remember { mutableStateOf(false) }
+    var showCreateFolderDialog by remember { mutableStateOf(false) }
+    var pendingNewFolderId by remember { mutableStateOf<String?>(null) }
     val baseDuaFontSize = (26f * fontScale).coerceIn(20f, 38f)
     val duaLineHeight = (baseDuaFontSize * 1.98f)
     val preset = FontScalePreset.nearest(fontScale)
@@ -387,6 +402,101 @@ fun DuaDetailScreen(
                 }
             }
 
+            // Personal Note & Folder Card (shown subtly only when dua is saved in Favorites)
+            if (dua.isFavorite) {
+                item {
+                    Surface(
+                        onClick = { showOrganizeDialog = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("detail_personal_note_card"),
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, extended.goldAccent.copy(alpha = 0.35f))
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Notes,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.personal_note_label),
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    if (!dua.folderName.isNullOrBlank()) {
+                                        Surface(
+                                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
+                                            shape = RoundedCornerShape(50)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Folder,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                    modifier = Modifier.size(13.dp)
+                                                )
+                                                Text(
+                                                    text = dua.folderName,
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Icon(
+                                        imageVector = Icons.Outlined.Edit,
+                                        contentDescription = stringResource(R.string.cd_organize_dua),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(17.dp)
+                                    )
+                                }
+                            }
+
+                            if (!dua.personalNote.isNullOrBlank()) {
+                                Text(
+                                    text = dua.personalNote,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    lineHeight = 22.sp
+                                )
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.personal_note_empty_action),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // Explicit Return to Previous Category
             item {
                 OutlinedButton(
@@ -432,6 +542,38 @@ fun DuaDetailScreen(
                 }
             }
         }
+    }
+
+    if (showOrganizeDialog) {
+        val dialogDua = pendingNewFolderId?.let { dua.copy(folderId = it) } ?: dua
+        DuaOrganizeDialog(
+            dua = dialogDua,
+            folders = folders,
+            onDismiss = {
+                showOrganizeDialog = false
+                pendingNewFolderId = null
+            },
+            onCreateFolderRequest = { showCreateFolderDialog = true },
+            onSave = { folderId, note ->
+                showOrganizeDialog = false
+                pendingNewFolderId = null
+                onUpdateOrganization(dua.id, folderId, note)
+            }
+        )
+    }
+
+    if (showCreateFolderDialog) {
+        FolderNameDialog(
+            title = stringResource(R.string.folder_new_title),
+            confirmLabel = stringResource(R.string.action_create),
+            onDismiss = { showCreateFolderDialog = false },
+            onConfirm = { name ->
+                showCreateFolderDialog = false
+                onCreateFolder(name) { createdId ->
+                    pendingNewFolderId = createdId
+                }
+            }
+        )
     }
 }
 
@@ -531,9 +673,14 @@ private fun SourceVerificationCard(dua: DuaUiModel) {
                 }
                 SourceType.GENERAL -> {
                     Text(
-                        text = stringResource(R.string.general_disclaimer),
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = dua.dua.sourceName,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.general_disclaimer),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

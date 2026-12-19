@@ -5,6 +5,7 @@ import androidx.room.Query
 import androidx.room.Upsert
 import com.example.data.model.DuaCategoryEntity
 import com.example.data.model.DuaEntity
+import com.example.data.model.DuaFolderEntity
 import com.example.data.model.FavoriteEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -26,6 +27,9 @@ interface DuaDao {
     @Query("SELECT * FROM favorites ORDER BY savedAt DESC")
     fun observeFavorites(): Flow<List<FavoriteEntity>>
 
+    @Query("SELECT * FROM folders ORDER BY createdAt ASC, name ASC")
+    fun observeFolders(): Flow<List<DuaFolderEntity>>
+
     @Query("SELECT COUNT(*) FROM duas")
     suspend fun getDuaCount(): Int
 
@@ -40,6 +44,18 @@ interface DuaDao {
 
     @Upsert
     suspend fun upsertFavorite(favorite: FavoriteEntity)
+
+    @Upsert
+    suspend fun upsertFolder(folder: DuaFolderEntity)
+
+    @Query("UPDATE folders SET name = :name WHERE id = :folderId")
+    suspend fun renameFolder(folderId: String, name: String)
+
+    @Query("DELETE FROM folders WHERE id = :folderId")
+    suspend fun deleteFolderById(folderId: String)
+
+    @Query("UPDATE favorites SET folderId = :folderId, personalNote = :personalNote WHERE duaId = :duaId")
+    suspend fun updateFavoriteMeta(duaId: String, folderId: String?, personalNote: String?)
 
     @Query("DELETE FROM favorites WHERE duaId = :duaId")
     suspend fun deleteFavorite(duaId: String)

@@ -82,4 +82,84 @@ class ExampleRobolectricTest {
         val second = com.example.reminder.DuaReminderHelper.pickNextDua(context)
         assertTrue(first.id != second.id)
     }
+
+    @Test
+    fun `dua of the day notification formatting and direct copy receiver work`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val daily = com.example.reminder.DuaReminderHelper.pickDuaOfTheDayEntity()
+        val formatted = com.example.reminder.DuaReminderHelper.formatPlainShareText(context, daily)
+        assertTrue(formatted.contains(daily.textVocalized))
+        assertTrue(formatted.contains("كَنْزُ الدُّعَاءِ"))
+
+        val receiver = com.example.reminder.DuaCopyReceiver()
+        val copyIntent = android.content.Intent(com.example.reminder.DuaCopyReceiver.ACTION_COPY_DUA).apply {
+            putExtra(com.example.reminder.DuaCopyReceiver.EXTRA_COPY_TITLE, daily.title)
+            putExtra(com.example.reminder.DuaCopyReceiver.EXTRA_COPY_TEXT, formatted)
+        }
+        receiver.onReceive(context, copyIntent)
+
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        val copiedText = clipboard.primaryClip?.getItemAt(0)?.text?.toString()
+        assertEquals(formatted, copiedText)
+    }
+
+    @Test
+    fun `custom folders and personal notes persist and deleting folder keeps favorite`() = runTest {
+        repository.ensureSeeded()
+        repository.toggleFavorite("rizq_01")
+
+        val folder = repository.createFolder("أدعية الصباح")
+        assertEquals(1, repository.foldersWithCount.first().size)
+
+        repository.updateFavoriteOrganization("rizq_01", folder.id, "أقرأه بعد صلاة الفجر")
+        val savedAfterOrg = repository.favorites.first().first { it.id == "rizq_01" }
+        assertEquals(folder.id, savedAfterOrg.folderId)
+        assertEquals("أدعية الصباح", savedAfterOrg.folderName)
+        assertEquals("أقرأه بعد صلاة الفجر", savedAfterOrg.personalNote)
+        assertEquals(1, repository.foldersWithCount.first().first().duaCount)
+
+        repository.renameFolder(folder.id, "أدعية الفجر")
+        assertEquals("أدعية الفجر", repository.favorites.first().first { it.id == "rizq_01" }.folderName)
+
+        // Deleting folder sets folderId to NULL without deleting the saved favorite or its note
+        repository.deleteFolder(folder.id)
+        assertTrue(repository.foldersWithCount.first().isEmpty())
+        val afterDelete = repository.favorites.first().first { it.id == "rizq_01" }
+        assertEquals(null, afterDelete.folderId)
+        assertEquals("أقرأه بعد صلاة الفجر", afterDelete.personalNote)
+    }
+
+    @Test
+    fun `quiet hours handles overnight, same-day, disabled, and equal bounds accurately`() {
+        val utils = com.example.reminder.QuietHoursUtils
+        // Disabled always returns false
+        assertFalse(utils.isWithinQuietHours(hourOfDay = 23, enabled = false, startHour = 22, endHour = 7))
+        // Overnight 22 -> 7
+        assertTrue(utils.isWithinQuietHours(hourOfDay = 22, enabled = true, startHour = 22, endHour = 7))
+        assertTrue(utils.isWithinQuietHours(hourOfDay = 2, enabled = true, startHour = 22, endHour = 7))
+        assertTrue(utils.isWithinQuietHours(hourOfDay = 6, enabled = true, startHour = 22, endHour = 7))
+        assertFalse(utils.isWithinQuietHours(hourOfDay = 7, enabled = true, startHour = 22, endHour = 7))
+        assertFalse(utils.isWithinQuietHours(hourOfDay = 15, enabled = true, startHour = 22, endHour = 7))
+        // Same-day 13 -> 15
+        assertTrue(utils.isWithinQuietHours(hourOfDay = 13, enabled = true, startHour = 13, endHour = 15))
+        assertTrue(utils.isWithinQuietHours(hourOfDay = 14, enabled = true, startHour = 13, endHour = 15))
+        assertFalse(utils.isWithinQuietHours(hourOfDay = 15, enabled = true, startHour = 13, endHour = 15))
+        // Equal start and end disables quiet window
+        assertFalse(utils.isWithinQuietHours(hourOfDay = 10, enabled = true, startHour = 10, endHour = 10))
+        // Arabic hour formatting
+        assertEquals("12:00 ص", utils.formatArabicHour(0))
+        assertEquals("7:00 ص", utils.formatArabicHour(7))
+        assertEquals("12:00 م", utils.formatArabicHour(12))
+        assertEquals("10:00 م", utils.formatArabicHour(22))
+    }
+
+    @Test
+    fun `dua card share styles expose calm emerald, ivory, and night themes`() {
+        val styles = com.example.ui.util.DuaCardStyle.entries
+        assertEquals(3, styles.size)
+        assertTrue(styles.all { it.label.isNotBlank() })
+        assertEquals("الزمردي", com.example.ui.util.DuaCardStyle.EMERALD.label)
+        assertEquals("العاجي", com.example.ui.util.DuaCardStyle.IVORY.label)
+        assertEquals("الليلي", com.example.ui.util.DuaCardStyle.NIGHT.label)
+    }
 }

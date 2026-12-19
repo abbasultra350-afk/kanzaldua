@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="notif_surface">#14211B</color>
+    <color name="notif_card_tint">#1A2E25</color>
+    <color name="notif_card_stroke">#2E4D3E</color>
+    <color name="notif_title">#7AD6AE</color>
+    <color name="notif_body">#EAEFE9</color>
+    <color name="notif_meta">#AAB8B0</color>
+    <color name="notif_badge_bg">#3B2E13</color>
+    <color name="notif_badge_fg">#E8CB84</color>
+</resources>

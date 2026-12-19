@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -25,6 +26,9 @@ class UserPreferencesRepository(private val context: Context) {
         val REMINDER_INTERVAL = stringPreferencesKey("reminder_interval")
         val NOTIFICATION_PROMPT_SHOWN = booleanPreferencesKey("notification_prompt_shown")
         val LAST_POPUP_SHOWN_AT = longPreferencesKey("last_popup_shown_at")
+        val QUIET_HOURS_ENABLED = booleanPreferencesKey("quiet_hours_enabled")
+        val QUIET_START_HOUR = intPreferencesKey("quiet_start_hour")
+        val QUIET_END_HOUR = intPreferencesKey("quiet_end_hour")
     }
 
     val preferences: Flow<UserPreferences> = context.kanzDataStore.data.map { prefs ->
@@ -34,7 +38,10 @@ class UserPreferencesRepository(private val context: Context) {
             remindersEnabled = prefs[Keys.REMINDERS_ENABLED] ?: false,
             reminderInterval = ReminderInterval.fromKey(prefs[Keys.REMINDER_INTERVAL]),
             notificationPromptShown = prefs[Keys.NOTIFICATION_PROMPT_SHOWN] ?: false,
-            lastPopupShownAt = prefs[Keys.LAST_POPUP_SHOWN_AT] ?: 0L
+            lastPopupShownAt = prefs[Keys.LAST_POPUP_SHOWN_AT] ?: 0L,
+            quietHoursEnabled = prefs[Keys.QUIET_HOURS_ENABLED] ?: false,
+            quietStartHour = (prefs[Keys.QUIET_START_HOUR] ?: 22).mod(24),
+            quietEndHour = (prefs[Keys.QUIET_END_HOUR] ?: 7).mod(24)
         )
     }
 
@@ -71,6 +78,24 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setLastPopupShownAt(timestampMillis: Long) {
         context.kanzDataStore.edit { prefs ->
             prefs[Keys.LAST_POPUP_SHOWN_AT] = timestampMillis
+        }
+    }
+
+    suspend fun setQuietHoursEnabled(enabled: Boolean) {
+        context.kanzDataStore.edit { prefs ->
+            prefs[Keys.QUIET_HOURS_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setQuietStartHour(hour: Int) {
+        context.kanzDataStore.edit { prefs ->
+            prefs[Keys.QUIET_START_HOUR] = hour.mod(24)
+        }
+    }
+
+    suspend fun setQuietEndHour(hour: Int) {
+        context.kanzDataStore.edit { prefs ->
+            prefs[Keys.QUIET_END_HOUR] = hour.mod(24)
         }
     }
 }

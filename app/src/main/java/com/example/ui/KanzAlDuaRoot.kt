@@ -68,7 +68,9 @@ import com.example.data.model.DuaUiModel
 import com.example.data.model.ThemeMode
 import com.example.reminder.DuaReminderHelper
 import com.example.reminder.DuaReminderScheduler
+import com.example.reminder.QuietHoursUtils
 import com.example.ui.components.DuaReminderPopupDialog
+import com.example.ui.components.DuaShareBottomSheet
 import com.example.ui.components.NotificationPermissionPromptDialog
 import com.example.ui.navigation.BottomNavDestination
 import com.example.ui.navigation.Routes
@@ -104,6 +106,8 @@ fun KanzAlDuaRoot(
     }
     var showPermissionPrompt by remember { mutableStateOf(false) }
     var activePopupDuaId by remember { mutableStateOf<String?>(null) }
+    var popupIsDailyDua by remember { mutableStateOf(true) }
+    var shareSheetDua by remember { mutableStateOf<DuaUiModel?>(null) }
 
     // Keep notification permission state fresh when returning from system settings
     DisposableEffect(lifecycleOwner, context) {
@@ -118,10 +122,28 @@ fun KanzAlDuaRoot(
 
     val showPopupForNextDua: (Boolean) -> Unit = { alsoSendSystemNotification ->
         val nextEntity = DuaReminderHelper.pickNextDua(context)
+        popupIsDailyDua = false
         activePopupDuaId = nextEntity.id
         viewModel.recordPopupShown(System.currentTimeMillis())
         if (alsoSendSystemNotification && hasNotificationPermission) {
-            DuaReminderHelper.showDuaNotification(context, nextEntity)
+            DuaReminderHelper.showDuaNotification(
+                context = context,
+                dua = nextEntity,
+                headerLabel = context.getString(R.string.reminder_popup_badge)
+            )
+        }
+    }
+
+    val showDuaOfTheDayPopup: (Boolean) -> Unit = { alsoSendSystemNotification ->
+        val dailyEntity = uiState.duaOfTheDay?.dua ?: DuaReminderHelper.pickDuaOfTheDayEntity()
+        popupIsDailyDua = true
+        activePopupDuaId = dailyEntity.id
+        if (alsoSendSystemNotification && hasNotificationPermission) {
+            DuaReminderHelper.showDuaNotification(
+                context = context,
+                dua = dailyEntity,
+                headerLabel = context.getString(R.string.section_dua_of_the_day)
+            )
         }
     }
 
@@ -230,7 +252,12 @@ fun KanzAlDuaRoot(
         val lastShown = uiState.preferences.lastPopupShownAt
         val intervalMs = uiState.preferences.reminderInterval.intervalMillis
         val now = System.currentTimeMillis()
-        if (lastShown > 0L && now - lastShown >= intervalMs) {
+        val isQuietNow = QuietHoursUtils.isNowQuiet(
+            enabled = uiState.preferences.quietHoursEnabled,
+            startHour = uiState.preferences.quietStartHour,
+            endHour = uiState.preferences.quietEndHour
+        )
+        if (!isQuietNow && lastShown > 0L && now - lastShown >= intervalMs) {
             showPopupForNextDua(false)
         }
     }
@@ -259,7 +286,7 @@ fun KanzAlDuaRoot(
     }
 
     val handleShare: (DuaUiModel) -> Unit = { item ->
-        ShareAndCopyUtils.shareDua(context, item)
+        shareSheetDua = item
     }
 
     val handleToggleFavorite: (String) -> Unit = { duaId ->
@@ -352,6 +379,7 @@ fun KanzAlDuaRoot(
                                     navController.navigate(Routes.duaDetail(duaId))
                                 },
                                 onOpenFavorites = { navigateToTopLevel(Routes.FAVORITES) },
+                                onOpenDuaPopup = { showDuaOfTheDayPopup(hasNotificationPermission) },
                                 onToggleFavorite = handleToggleFavorite,
                                 onCopyDua = handleCopy,
                                 onShareDua = handleShare
@@ -371,13 +399,55 @@ fun KanzAlDuaRoot(
                         composable(Routes.FAVORITES) {
                             FavoritesScreen(
                                 favorites = uiState.favorites,
+                                folders = uiState.folders,
                                 onBrowseCategories = { navigateToTopLevel(Routes.CATEGORIES) },
                                 onDuaClick = { duaId ->
                                     navController.navigate(Routes.duaDetail(duaId))
                                 },
                                 onToggleFavorite = handleToggleFavorite,
                                 onCopyDua = handleCopy,
-                                onShareDua = handleShare
+                                onShareDua = handleShare,
+                                onCreateFolder = { name, onCreated ->
+                                    viewModel.createFolder(name) { createdId ->
+                                        onCreated(createdId)
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                message = context.getString(R.string.folder_created_snackbar),
+                                                duration = SnackbarDuration.Short
+                                            )
+                                        }
+                                    }
+                                },
+                                onRenameFolder = { folderId, newName ->
+                                    viewModel.renameFolder(folderId, newName) {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                message = context.getString(R.string.folder_renamed_snackbar),
+                                                duration = SnackbarDuration.Short
+                                            )
+                                        }
+                                    }
+                                },
+                                onDeleteFolder = { folderId ->
+                                    viewModel.deleteFolder(folderId) {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                message = context.getString(R.string.folder_deleted_snackbar),
+                                                duration = SnackbarDuration.Short
+                                            )
+                                        }
+                                    }
+                                },
+                                onUpdateOrganization = { duaId, folderId, note ->
+                                    viewModel.updateFavoriteOrganization(duaId, folderId, note) {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                message = context.getString(R.string.personal_note_saved_snackbar),
+                                                duration = SnackbarDuration.Short
+                                            )
+                                        }
+                                    }
+                                }
                             )
                         }
 
@@ -410,6 +480,9 @@ fun KanzAlDuaRoot(
                                         DuaReminderScheduler.schedule(context, interval)
                                     }
                                 },
+                                onToggleQuietHours = viewModel::setQuietHoursEnabled,
+                                onSetQuietStartHour = viewModel::setQuietStartHour,
+                                onSetQuietEndHour = viewModel::setQuietEndHour,
                                 onPreviewReminder = {
                                     if (uiState.allDuas.isNotEmpty()) {
                                         showPopupForNextDua(hasNotificationPermission)
@@ -475,6 +548,7 @@ fun KanzAlDuaRoot(
                             DuaDetailScreen(
                                 dua = dua,
                                 relatedDuas = related,
+                                folders = uiState.folders,
                                 fontScale = uiState.preferences.fontScale,
                                 onBack = { navController.popBackStack() },
                                 onBackToCategory = { catId ->
@@ -491,6 +565,27 @@ fun KanzAlDuaRoot(
                                 onToggleFavorite = handleToggleFavorite,
                                 onCopyDua = handleCopy,
                                 onShareDua = handleShare,
+                                onCreateFolder = { name, onCreated ->
+                                    viewModel.createFolder(name) { createdId ->
+                                        onCreated(createdId)
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                message = context.getString(R.string.folder_created_snackbar),
+                                                duration = SnackbarDuration.Short
+                                            )
+                                        }
+                                    }
+                                },
+                                onUpdateOrganization = { targetDuaId, folderId, note ->
+                                    viewModel.updateFavoriteOrganization(targetDuaId, folderId, note) {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                message = context.getString(R.string.personal_note_saved_snackbar),
+                                                duration = SnackbarDuration.Short
+                                            )
+                                        }
+                                    }
+                                },
                                 onRelatedClick = { relatedId ->
                                     navController.navigate(Routes.duaDetail(relatedId))
                                 }
@@ -522,6 +617,11 @@ fun KanzAlDuaRoot(
         DuaReminderPopupDialog(
             dua = popupDua,
             fontScale = uiState.preferences.fontScale,
+            headerLabel = if (popupIsDailyDua) {
+                stringResource(R.string.section_dua_of_the_day)
+            } else {
+                stringResource(R.string.reminder_popup_badge)
+            },
             onDismiss = { activePopupDuaId = null },
             onReadFull = {
                 val targetId = popupDua.id
@@ -532,12 +632,28 @@ fun KanzAlDuaRoot(
             },
             onNextDua = {
                 val nextEntity = DuaReminderHelper.pickNextDua(context)
+                popupIsDailyDua = false
                 activePopupDuaId = nextEntity.id
                 viewModel.recordPopupShown(System.currentTimeMillis())
             },
             onToggleFavorite = { handleToggleFavorite(popupDua.id) },
             onCopy = { handleCopy(popupDua) },
             onShare = { handleShare(popupDua) }
+        )
+    }
+
+    shareSheetDua?.let { targetDua ->
+        DuaShareBottomSheet(
+            dua = targetDua,
+            onDismiss = { shareSheetDua = null },
+            onError = { message ->
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        message = message,
+                        duration = SnackbarDuration.Short
+                    )
+                }
+            }
         )
     }
 }

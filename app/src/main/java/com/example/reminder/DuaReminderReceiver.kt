@@ -17,7 +17,12 @@ class DuaReminderReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val prefs = UserPreferencesRepository(context.applicationContext).preferences.first()
-                if (prefs.remindersEnabled && DuaReminderHelper.hasNotificationPermission(context)) {
+                val isQuiet = QuietHoursUtils.isNowQuiet(
+                    enabled = prefs.quietHoursEnabled,
+                    startHour = prefs.quietStartHour,
+                    endHour = prefs.quietEndHour
+                )
+                if (prefs.remindersEnabled && !isQuiet && DuaReminderHelper.hasNotificationPermission(context)) {
                     DuaReminderHelper.showDuaNotification(context.applicationContext)
                 }
             } finally {

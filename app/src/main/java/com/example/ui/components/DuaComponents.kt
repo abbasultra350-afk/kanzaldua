@@ -26,6 +26,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.DriveFileMove
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Notes
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Check
@@ -204,7 +207,9 @@ fun DuaListCard(
     onCopy: () -> Unit,
     onShare: () -> Unit,
     modifier: Modifier = Modifier,
-    showCategoryTag: Boolean = false
+    showCategoryTag: Boolean = false,
+    showOrganizationMeta: Boolean = false,
+    onOrganizeClick: (() -> Unit)? = null
 ) {
     val extended = LocalKanzColors.current
     Card(
@@ -230,7 +235,32 @@ fun DuaListCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     SourceTypeBadge(sourceType = item.sourceType)
-                    if (showCategoryTag && item.categoryTitle.isNotBlank()) {
+                    if (showOrganizationMeta && !item.folderName.isNullOrBlank()) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Folder,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = item.folderName,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    } else if (showCategoryTag && item.categoryTitle.isNotBlank()) {
                         Text(
                             text = item.categoryTitle,
                             style = MaterialTheme.typography.labelSmall,
@@ -268,6 +298,41 @@ fun DuaListCard(
                 modifier = Modifier.padding(end = 8.dp)
             )
 
+            if (showOrganizationMeta && !item.personalNote.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(end = 8.dp)
+                        .let { mod -> if (onOrganizeClick != null) mod.clickable(onClick = onOrganizeClick) else mod },
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, extended.goldAccent.copy(alpha = 0.28f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Notes,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .padding(top = 2.dp)
+                                .size(15.dp)
+                        )
+                        Text(
+                            text = item.personalNote,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(10.dp))
 
             Box(
@@ -302,6 +367,19 @@ fun DuaListCard(
                 )
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (showOrganizationMeta && onOrganizeClick != null) {
+                        IconButton(
+                            onClick = onOrganizeClick,
+                            modifier = Modifier.testTag("organize_button_${item.id}")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.DriveFileMove,
+                                contentDescription = stringResource(R.string.cd_organize_dua),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
                     IconButton(
                         onClick = onCopy,
                         modifier = Modifier.testTag("copy_button_${item.id}")
