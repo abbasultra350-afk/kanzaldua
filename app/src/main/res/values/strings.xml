@@ -84,4 +84,24 @@
     <string name="cd_clear_search">مسح نص البحث</string>
     <string name="cd_back">العودة</string>
     <string name="cd_favorite_toggle">تبديل حالة الحفظ في المفضلة</string>
+    <string name="notif_channel_name">تذكير الأدعية اليومية</string>
+    <string name="notif_channel_description">إشعارات هادئة ومنبثقة لعرض دعاء موثّق كل فترة تحددها في الإعدادات دون صوت</string>
+    <string name="notif_prompt_title">تفعيل تذكير الأدعية</string>
+    <string name="notif_prompt_body">هل ترغب في السماح للتطبيق بعرض دعاء موثّق في نافذة منبثقة وإشعار هادئ دون صوت كل فترة تختارها في الإعدادات؟</string>
+    <string name="notif_prompt_allow">السماح وتفعيل التذكير</string>
+    <string name="notif_prompt_later">لاحقاً</string>
+    <string name="notif_permission_denied_note">إذن الإشعارات غير مفعّل في النظام حالياً. فعّله لتصلك الأدعية في موعدها.</string>
+    <string name="notif_open_settings">فتح إعدادات الإشعارات</string>
+    <string name="settings_reminders_section">تذكير الأدعية الدوري</string>
+    <string name="settings_reminders_enable">إشعارات الدعاء المنبثقة</string>
+    <string name="settings_reminders_enable_subtitle">عرض دعاء موثّق تلقائياً كل فترة محددة (صامت دون صوت)</string>
+    <string name="settings_reminders_interval">تكرار عرض الدعاء</string>
+    <string name="settings_reminders_preview">معاينة النافذة المنبثقة والإشعار</string>
+    <string name="settings_reminders_enabled_snackbar">تم تفعيل تذكير الأدعية بنجاح</string>
+    <string name="settings_reminders_disabled_snackbar">تم إيقاف تذكير الأدعية</string>
+    <string name="settings_reminders_permission_required_snackbar">يُرجى السماح بإذن الإشعارات أولاً لتفعيل التذكير</string>
+    <string name="reminder_popup_badge">دعاء لك الآن</string>
+    <string name="reminder_popup_next">دعاء آخر</string>
+    <string name="notif_action_read">قراءة الدعاء</string>
+    <string name="notif_action_share">مشاركة</string>
 </resources>

@@ -115,7 +115,30 @@ enum class ThemeMode(val key: String) {
     }
 }
 
+enum class ReminderInterval(
+    val key: String,
+    val label: String,
+    val intervalMillis: Long
+) {
+    EVERY_15_MIN("EVERY_15_MIN", "كل 15 دقيقة", 15L * 60L * 1000L),
+    EVERY_30_MIN("EVERY_30_MIN", "كل 30 دقيقة", 30L * 60L * 1000L),
+    EVERY_1_HOUR("EVERY_1_HOUR", "كل ساعة", 60L * 60L * 1000L),
+    EVERY_3_HOURS("EVERY_3_HOURS", "كل 3 ساعات", 3L * 60L * 60L * 1000L),
+    EVERY_6_HOURS("EVERY_6_HOURS", "كل 6 ساعات", 6L * 60L * 60L * 1000L),
+    EVERY_12_HOURS("EVERY_12_HOURS", "كل 12 ساعة", 12L * 60L * 60L * 1000L),
+    DAILY("DAILY", "مرة يومياً", 24L * 60L * 60L * 1000L);
+
+    companion object {
+        fun fromKey(key: String?): ReminderInterval =
+            entries.firstOrNull { it.key == key } ?: EVERY_3_HOURS
+    }
+}
+
 data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.LIGHT,
-    val fontScale: Float = FontScalePreset.MEDIUM.scale
+    val fontScale: Float = FontScalePreset.MEDIUM.scale,
+    val remindersEnabled: Boolean = false,
+    val reminderInterval: ReminderInterval = ReminderInterval.EVERY_3_HOURS,
+    val notificationPromptShown: Boolean = false,
+    val lastPopupShownAt: Long = 0L
 )

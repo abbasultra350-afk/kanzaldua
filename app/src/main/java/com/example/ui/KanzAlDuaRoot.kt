@@ -1,6 +1,13 @@
 package com.example.ui
 
+import android.Manifest
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -31,9 +38,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -41,6 +52,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -52,6 +66,10 @@ import androidx.navigation.navArgument
 import com.example.R
 import com.example.data.model.DuaUiModel
 import com.example.data.model.ThemeMode
+import com.example.reminder.DuaReminderHelper
+import com.example.reminder.DuaReminderScheduler
+import com.example.ui.components.DuaReminderPopupDialog
+import com.example.ui.components.NotificationPermissionPromptDialog
 import com.example.ui.navigation.BottomNavDestination
 import com.example.ui.navigation.Routes
 import com.example.ui.screens.CategoriesScreen
@@ -68,15 +86,154 @@ import kotlinx.coroutines.launch
 @Composable
 fun KanzAlDuaRoot(
     viewModel: KanzViewModel,
-    isDarkTheme: Boolean
+    isDarkTheme: Boolean,
+    pendingNotificationDuaId: String? = null,
+    onConsumeNotificationDuaId: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+
+    var hasNotificationPermission by remember {
+        mutableStateOf(DuaReminderHelper.hasNotificationPermission(context))
+    }
+    var showPermissionPrompt by remember { mutableStateOf(false) }
+    var activePopupDuaId by remember { mutableStateOf<String?>(null) }
+
+    // Keep notification permission state fresh when returning from system settings
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasNotificationPermission = DuaReminderHelper.hasNotificationPermission(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val showPopupForNextDua: (Boolean) -> Unit = { alsoSendSystemNotification ->
+        val nextEntity = DuaReminderHelper.pickNextDua(context)
+        activePopupDuaId = nextEntity.id
+        viewModel.recordPopupShown(System.currentTimeMillis())
+        if (alsoSendSystemNotification && hasNotificationPermission) {
+            DuaReminderHelper.showDuaNotification(context, nextEntity)
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasNotificationPermission = granted
+        viewModel.markNotificationPromptShown()
+        if (granted) {
+            viewModel.setRemindersEnabled(true)
+            DuaReminderScheduler.schedule(context, uiState.preferences.reminderInterval)
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    message = context.getString(R.string.settings_reminders_enabled_snackbar),
+                    duration = SnackbarDuration.Short
+                )
+            }
+            if (uiState.allDuas.isNotEmpty()) {
+                showPopupForNextDua(true)
+            }
+        } else {
+            viewModel.setRemindersEnabled(false)
+            DuaReminderScheduler.cancel(context)
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    message = context.getString(R.string.settings_reminders_permission_required_snackbar),
+                    duration = SnackbarDuration.Short
+                )
+            }
+        }
+    }
+
+    val requestEnableReminders: () -> Unit = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !DuaReminderHelper.hasNotificationPermission(context)) {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.markNotificationPromptShown()
+            if (DuaReminderHelper.hasNotificationPermission(context)) {
+                hasNotificationPermission = true
+                viewModel.setRemindersEnabled(true)
+                DuaReminderScheduler.schedule(context, uiState.preferences.reminderInterval)
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        message = context.getString(R.string.settings_reminders_enabled_snackbar),
+                        duration = SnackbarDuration.Short
+                    )
+                }
+                if (uiState.allDuas.isNotEmpty()) {
+                    showPopupForNextDua(true)
+                }
+            } else {
+                openAppNotificationSettings(context)
+            }
+        }
+    }
+
+    // Prompt user on first launch once preferences are loaded
+    LaunchedEffect(uiState.isPrefsLoaded, uiState.preferences.notificationPromptShown, uiState.isLoading) {
+        if (uiState.isPrefsLoaded && !uiState.isLoading && !uiState.preferences.notificationPromptShown) {
+            showPermissionPrompt = true
+        }
+    }
+
+    // Keep AlarmManager schedule in sync with preferences and permission
+    LaunchedEffect(
+        uiState.isPrefsLoaded,
+        uiState.preferences.remindersEnabled,
+        uiState.preferences.reminderInterval,
+        hasNotificationPermission
+    ) {
+        if (!uiState.isPrefsLoaded) return@LaunchedEffect
+        if (uiState.preferences.remindersEnabled && hasNotificationPermission) {
+            DuaReminderScheduler.schedule(context, uiState.preferences.reminderInterval)
+        } else {
+            DuaReminderScheduler.cancel(context)
+        }
+    }
+
+    // Deep-link to dua details when launched from a notification tap
+    LaunchedEffect(pendingNotificationDuaId, uiState.allDuas.size) {
+        if (!pendingNotificationDuaId.isNullOrBlank() && uiState.allDuas.isNotEmpty()) {
+            val targetId = pendingNotificationDuaId
+            onConsumeNotificationDuaId()
+            activePopupDuaId = null
+            navController.navigate(Routes.duaDetail(targetId)) {
+                launchSingleTop = true
+            }
+        }
+    }
+
+    // Auto-show in-app popup when reminders are enabled and configured interval has elapsed
+    LaunchedEffect(
+        uiState.isPrefsLoaded,
+        uiState.isLoading,
+        uiState.allDuas.size,
+        uiState.preferences.remindersEnabled,
+        uiState.preferences.reminderInterval,
+        hasNotificationPermission,
+        showPermissionPrompt
+    ) {
+        if (!uiState.isPrefsLoaded || uiState.isLoading || uiState.allDuas.isEmpty()) return@LaunchedEffect
+        if (showPermissionPrompt || !pendingNotificationDuaId.isNullOrBlank()) return@LaunchedEffect
+        if (!uiState.preferences.remindersEnabled || !hasNotificationPermission) return@LaunchedEffect
+        if (activePopupDuaId != null) return@LaunchedEffect
+
+        val lastShown = uiState.preferences.lastPopupShownAt
+        val intervalMs = uiState.preferences.reminderInterval.intervalMillis
+        val now = System.currentTimeMillis()
+        if (lastShown > 0L && now - lastShown >= intervalMs) {
+            showPopupForNextDua(false)
+        }
+    }
 
     val isTopLevelRoute = BottomNavDestination.entries.any { it.route == currentRoute }
 
@@ -228,10 +385,37 @@ fun KanzAlDuaRoot(
                             SettingsScreen(
                                 preferences = uiState.preferences,
                                 isDarkTheme = isDarkTheme,
+                                hasNotificationPermission = hasNotificationPermission,
                                 onSetDarkMode = { dark ->
                                     viewModel.setThemeMode(if (dark) ThemeMode.DARK else ThemeMode.LIGHT)
                                 },
                                 onSelectFontScale = viewModel::setFontScale,
+                                onToggleReminders = { enable ->
+                                    if (enable) {
+                                        requestEnableReminders()
+                                    } else {
+                                        viewModel.setRemindersEnabled(false)
+                                        DuaReminderScheduler.cancel(context)
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                message = context.getString(R.string.settings_reminders_disabled_snackbar),
+                                                duration = SnackbarDuration.Short
+                                            )
+                                        }
+                                    }
+                                },
+                                onSelectReminderInterval = { interval ->
+                                    viewModel.setReminderInterval(interval)
+                                    if (uiState.preferences.remindersEnabled && hasNotificationPermission) {
+                                        DuaReminderScheduler.schedule(context, interval)
+                                    }
+                                },
+                                onPreviewReminder = {
+                                    if (uiState.allDuas.isNotEmpty()) {
+                                        showPopupForNextDua(hasNotificationPermission)
+                                    }
+                                },
+                                onOpenNotificationSettings = { openAppNotificationSettings(context) },
                                 onShareApp = { ShareAndCopyUtils.shareApp(context) }
                             )
                         }
@@ -316,6 +500,63 @@ fun KanzAlDuaRoot(
                 }
             }
         }
+    }
+
+    if (showPermissionPrompt) {
+        NotificationPermissionPromptDialog(
+            onAllowClick = {
+                showPermissionPrompt = false
+                requestEnableReminders()
+            },
+            onLaterClick = {
+                showPermissionPrompt = false
+                viewModel.markNotificationPromptShown()
+            }
+        )
+    }
+
+    val popupDua = remember(activePopupDuaId, uiState.allDuas) {
+        activePopupDuaId?.let { id -> uiState.allDuas.firstOrNull { it.id == id } }
+    }
+    if (popupDua != null && !showPermissionPrompt) {
+        DuaReminderPopupDialog(
+            dua = popupDua,
+            fontScale = uiState.preferences.fontScale,
+            onDismiss = { activePopupDuaId = null },
+            onReadFull = {
+                val targetId = popupDua.id
+                activePopupDuaId = null
+                navController.navigate(Routes.duaDetail(targetId)) {
+                    launchSingleTop = true
+                }
+            },
+            onNextDua = {
+                val nextEntity = DuaReminderHelper.pickNextDua(context)
+                activePopupDuaId = nextEntity.id
+                viewModel.recordPopupShown(System.currentTimeMillis())
+            },
+            onToggleFavorite = { handleToggleFavorite(popupDua.id) },
+            onCopy = { handleCopy(popupDua) },
+            onShare = { handleShare(popupDua) }
+        )
+    }
+}
+
+private fun openAppNotificationSettings(context: Context) {
+    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        }
+    } else {
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", context.packageName, null)
+        }
+    }
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        context.startActivity(intent)
+    } catch (_: Exception) {
+        // Fallback silently if settings activity unavailable
     }
 }
 

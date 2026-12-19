@@ -66,4 +66,20 @@ class ExampleRobolectricTest {
         assertFalse(removed)
         assertTrue(repository.favorites.first().isEmpty())
     }
+
+    @Test
+    fun `reminder intervals resolve cleanly and dua rotation advances`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertEquals(
+            com.example.data.model.ReminderInterval.EVERY_15_MIN,
+            com.example.data.model.ReminderInterval.fromKey("EVERY_15_MIN")
+        )
+        assertEquals(
+            com.example.data.model.ReminderInterval.EVERY_3_HOURS,
+            com.example.data.model.ReminderInterval.fromKey("UNKNOWN")
+        )
+        val first = com.example.reminder.DuaReminderHelper.pickNextDua(context)
+        val second = com.example.reminder.DuaReminderHelper.pickNextDua(context)
+        assertTrue(first.id != second.id)
+    }
 }

@@ -26,6 +26,7 @@ enum class FavoritesSort {
 
 data class KanzUiState(
     val isLoading: Boolean = true,
+    val isPrefsLoaded: Boolean = false,
     val categories: List<CategoryWithCount> = emptyList(),
     val allDuas: List<DuaUiModel> = emptyList(),
     val favorites: List<DuaUiModel> = emptyList(),
@@ -46,6 +47,7 @@ class KanzViewModel(
     private val _searchQuery = MutableStateFlow("")
     private val _searchSourceFilter = MutableStateFlow<SourceType?>(null)
     private val _isSeedComplete = MutableStateFlow(false)
+    private val _isPrefsLoaded = MutableStateFlow(false)
 
     val uiState: StateFlow<KanzUiState> = combine(
         duaRepository.categoriesWithCount,
@@ -54,7 +56,8 @@ class KanzViewModel(
         _searchQuery,
         _searchSourceFilter,
         preferencesRepository.preferences,
-        _isSeedComplete
+        _isSeedComplete,
+        _isPrefsLoaded
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         val categories = values[0] as List<CategoryWithCount>
@@ -66,6 +69,7 @@ class KanzViewModel(
         val searchFilter = values[4] as SourceType?
         val prefs = values[5] as UserPreferences
         val seedDone = values[6] as Boolean
+        val prefsLoaded = values[7] as Boolean
 
         val rawSearch = if (query.isBlank()) {
             emptyList()
@@ -89,6 +93,7 @@ class KanzViewModel(
 
         KanzUiState(
             isLoading = !seedDone && allDuas.isEmpty(),
+            isPrefsLoaded = prefsLoaded,
             categories = categories,
             allDuas = allDuas,
             favorites = favorites,
@@ -110,6 +115,11 @@ class KanzViewModel(
         viewModelScope.launch {
             duaRepository.ensureSeeded()
             _isSeedComplete.value = true
+        }
+        viewModelScope.launch {
+            preferencesRepository.preferences.collect {
+                if (!_isPrefsLoaded.value) _isPrefsLoaded.value = true
+            }
         }
     }
 
@@ -142,6 +152,30 @@ class KanzViewModel(
     fun setFontScale(scale: Float) {
         viewModelScope.launch {
             preferencesRepository.setFontScale(scale)
+        }
+    }
+
+    fun setRemindersEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setRemindersEnabled(enabled)
+        }
+    }
+
+    fun setReminderInterval(interval: com.example.data.model.ReminderInterval) {
+        viewModelScope.launch {
+            preferencesRepository.setReminderInterval(interval)
+        }
+    }
+
+    fun markNotificationPromptShown() {
+        viewModelScope.launch {
+            preferencesRepository.markNotificationPromptShown()
+        }
+    }
+
+    fun recordPopupShown(timestampMillis: Long = System.currentTimeMillis()) {
+        viewModelScope.launch {
+            preferencesRepository.setLastPopupShownAt(timestampMillis)
         }
     }
 
