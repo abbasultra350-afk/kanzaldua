@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@font-face {
+  font-family: "Cairo";
+  src: url("./assets/fonts/cairo.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Amiri";
+  src: url("./assets/fonts/amiri.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --bg: #faf8f2;
+  --surface: #ffffff;
+  --surface-variant: #efece3;
+  --surface-elevated: #f6f3ec;
+  --primary: #0b5d3e;
+  --primary-fg: #ffffff;
+  --primary-container: #d9efe5;
+  --primary-container-fg: #062e1e;
+  --gold: #9f7a2f;
+  --gold-accent: #c9a34f;
+  --gold-container: #f6ebd2;
+  --gold-container-fg: #3a2a06;
+  --teal: #3d616a;
+  --teal-container: #dcebee;
+  --teal-container-fg: #102e35;
+  --ink: #18221d;
+  --ink-muted: #4f5d56;
+  --border: #e1ddd0;
+  --border-subtle: #ebe8de;
+  --hero-start: #07442d;
+  --hero-end: #0f6f4a;
+}
+
+.dark {
+  --bg: #0d1612;
+  --surface: #14211b;
+  --surface-variant: #1d2e26;
+  --surface-elevated: #182820;
+  --primary: #5dc799;
+  --primary-fg: #043823;
+  --primary-container: #144230;
+  --primary-container-fg: #cff2e1;
+  --gold: #e0c075;
+  --gold-accent: #e0c075;
+  --gold-container: #3b2e13;
+  --gold-container-fg: #f7e7bd;
+  --teal: #93bec8;
+  --teal-container: #1e3b42;
+  --teal-container-fg: #d2ebf0;
+  --ink: #eaefe9;
+  --ink-muted: #aab8b0;
+  --border: #283d33;
+  --border-subtle: #1f3128;
+  --hero-start: #0b3424;
+  --hero-end: #14543c;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: "Cairo", system-ui, -apple-system, sans-serif;
+    background-color: var(--bg);
+    color: var(--ink);
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+}
+
+.font-amiri {
+  font-family: "Amiri", Georgia, serif;
+}
+
+.font-cairo {
+  font-family: "Cairo", system-ui, sans-serif;
+}
+
+.card-surface {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.card-elevated {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border);
+}
+
+.gold-hairline {
+  background: linear-gradient(90deg, transparent, var(--gold-accent), transparent);
+}
+
+.hero-gradient {
+  background: linear-gradient(135deg, var(--hero-start), var(--hero-end));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
