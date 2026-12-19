@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="emerald_primary">#0B5D3E</color>
+    <color name="emerald_deep">#013F19</color>
+    <color name="gold_accent">#B58E3E</color>
+    <color name="ivory_background">#FAF8F2</color>
+    <color name="obsidian_background">#0D1612</color>
+</resources>

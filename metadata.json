@@ -1,0 +1,6 @@
+{
+  "name": "كَنْزُ الدُّعَاءِ",
+  "description": "مكتبة إسلامية شاملة ومنظمة للأدعية الموثقة من القرآن الكريم والسنة النبوية والأدعية العامة المباحة، تعمل دون إنترنت.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
